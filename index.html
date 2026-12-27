@@ -1,0 +1,180 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BD Savings Scheme</title><link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet"><style>
+:root{--ink:#121212;--mut:#6b6b6b;--line:#e6e6e6;--soft:#f5f5f5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Assistant,system-ui,sans-serif;background:#fff;color:var(--ink);line-height:1.6;letter-spacing:.02em}
+.announce{background:var(--ink);color:#fff;text-align:center;font-size:12px;letter-spacing:.08em;padding:7px}
+header{border-bottom:1px solid var(--line);padding:16px}
+header div{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:19px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}header small{display:block;color:var(--mut);font-size:11px;letter-spacing:.06em;text-transform:none;font-weight:400}
+main{max-width:1100px;margin:auto;padding:0 16px 40px;display:grid;gap:32px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 240px}}
+.card{padding:26px 0;border-bottom:1px solid var(--line)}
+h2{font-size:21px;font-weight:400;margin-bottom:8px}.mut{color:var(--mut);font-size:13px}
+input{width:100%;padding:13px;border:1px solid #bbb;border-radius:0;font:inherit;font-size:16px;margin-top:10px;background:#fff;color:var(--ink)}
+button,.btn{border:1px solid var(--ink);border-radius:0;padding:12px 16px;font:inherit;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.full{width:100%;margin-top:12px}.gold{background:#fff;color:var(--ink)}
+.link{background:none;border:0;color:var(--ink);padding:8px;text-transform:none;letter-spacing:0;text-decoration:underline;font-weight:400}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px}
+.stats b{display:block;font-size:20px;font-weight:600}
+.bar{height:3px;background:var(--line);margin:18px 0 8px}.bar i{display:block;height:100%;background:var(--ink);transition:width .6s}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.due button{padding:20px 8px;font-size:18px;background:#fff;color:var(--ink)}.due small{display:block;font-size:11px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.grid button{background:#fff;color:var(--ink);border-color:var(--line);padding:11px 2px;font-weight:400}
+.grid button.done,.due button.done{background:var(--ink);border-color:var(--ink);color:#fff}button.done::after{content:" \2713"}
+.ad{display:block;text-decoration:none;color:var(--ink);background:var(--soft);padding:22px 14px;margin-top:24px;text-align:center}
+.ad img{max-width:100%}
+dialog{margin:auto;border:1px solid var(--line);padding:28px;width:min(360px,92vw);text-align:center;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#0007}dialog .em{font-size:40px}dialog .btn,dialog button{width:100%;margin-top:10px}
+.conf{position:fixed;top:-12px;width:7px;height:12px;z-index:99;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+h1,h2,.stats b{font-family:"Playfair Display",Georgia,serif}
+header div{display:grid;grid-template-columns:52px 1fr 52px;text-align:center}header h1{font-size:16px;font-weight:500;letter-spacing:.08em;white-space:nowrap}
+header small{font-family:Assistant,system-ui,sans-serif}
+main,main:has(#app[hidden]){max-width:1100px}
+.hero{background:var(--soft);text-align:center;padding:44px 16px;margin:0 -16px}.hero h2{font-size:36px}.hero p{color:var(--mut)}
+#form{max-width:400px;margin:auto;border:0;text-align:center}
+.mid,#app>.card:first-child{text-align:center}.due{margin-top:14px}
+.fine{margin-top:14px;font-size:11px}
+summary{cursor:pointer;text-align:center;font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;list-style:none}
+details[open] summary{margin-bottom:16px}
+footer{border-top:1px solid var(--line);text-align:center;padding:24px;color:var(--mut);font-size:12px}
+</style></head><body>
+<div class="announce">50 WEEKS · 100 PAYMENTS · BD 1,010</div>
+<header><div><span></span><h1>BD Savings Scheme<small>Souqify × malayali.from.bahrain</small></h1><button class="link" id="out" hidden>Logout</button></div></header>
+<main><section>
+<div id="auth" hidden>
+ <div class="hero"><h2>Save BD 1,010</h2><p>50 weeks. Two small steps a week.</p></div>
+ <form class="card" id="form"><h2 id="ftitle"></h2>
+  <input id="name" placeholder="Name" autocomplete="name" maxlength="60">
+  <input id="email" type="email" placeholder="Gmail address" autocomplete="email" required>
+  <input id="pass" type="password" placeholder="Password (6+)" minlength="6" required>
+  <p class="mut" id="err" role="alert"></p>
+  <button class="full" id="go"></button>
+  <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
+  <p class="mut fine">We never collect money. Admin can see your name, email and progress.</p>
+ </form>
+</div>
+<div id="app" hidden>
+ <div class="card"><h2 id="hi"></h2><div class="stats"><div><b id="saved"></b><span class="mut">Saved (BD)</span></div><div><b id="left"></b><span class="mut">Remaining (BD)</span></div><div><b id="count"></b><span class="mut">Payments</span></div></div><div class="bar"><i id="prog"></i></div><p class="mut" id="status"></p></div>
+ <div class="card mid"><h2 id="wk"></h2><p class="mut">Tap once you have saved it.</p><div class="due" id="due"></div></div>
+ <details class="card"><summary>View all 100 amounts</summary><div class="grid" id="grid"></div></details>
+ <button class="full gold" id="share">Save my link on WhatsApp</button>
+</div>
+</section><aside id="ads"></aside></main>
+<footer>© BD Savings Scheme</footer>
+<dialog id="dlg"><div class="em" id="dem"></div><h2 id="dt"></h2><p id="dp"></p><div id="db"></div></dialog>
+<script src="config.js"></script>
+<script type="module">
+const C=window.CONFIG||{ads:[]}, $=id=>document.getElementById(id);
+const demo=!C.apiUrl;
+const bd=f=>(f/1000).toFixed(3), amt=n=>n*200, WEEK=7*864e5;
+let store, me=null, signup=true, busy=false;
+
+async function makeStore(){
+ if(demo){ // browser-il mathram, testing-nu
+  const get=()=>{try{return JSON.parse(localStorage.c1010)}catch{return null}};
+  let mem=get(), cb;
+  const put=u=>{mem=u;try{localStorage.c1010=JSON.stringify(u)}catch{}};
+  return {
+   watch(f){cb=f;f(mem&&mem.in?mem:null)},
+   async register(name,email){put({name,email,createdAt:Date.now(),paid:{},in:true});cb(mem)},
+   async login(email){if(!mem||mem.email!==email)throw Error("Demo: please register first");put({...mem,in:true});cb(mem)},
+   async logout(){put({...mem,in:false});cb(null)},
+   async reset(){throw Error("Password reset is not available in demo mode")},
+   async set(n,on){const p={...mem.paid};on?p[n]=Date.now():delete p[n];put({...mem,paid:p});cb(mem)}
+  };
+ }
+ let cb, user=null;
+ const get=()=>{try{return JSON.parse(localStorage.bdsave)||{}}catch{return {}}};
+ let ses=get();
+ const keep=v=>{ses=v;try{localStorage.bdsave=JSON.stringify(v)}catch{}};
+ async function call(body){
+  const r=await (await fetch(C.apiUrl,{method:"POST",body:JSON.stringify(body)})).json();
+  if(r.error)throw Error(r.error);
+  return r;
+ }
+ async function key(email,pass){ // password phone-il ninnu nerittu pokunnilla
+  const t=new TextEncoder(), k=await crypto.subtle.importKey("raw",t.encode(pass),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:t.encode("bdss:"+email),iterations:150000},k,256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+ }
+ const enter=(email,r)=>{keep({email,token:r.token});cb(user=r.user)};
+ const authed=async body=>{const r=await call({...body,...ses});if(r.expired){keep({});cb(user=null);throw Error("Please log in again")}return r};
+ return {
+  async watch(f){cb=f;if(!ses.token)return f(null);
+   try{f(user=(await authed({action:"me"})).user)}catch(e){if(ses.token)alert("Could not load. Check your connection and refresh.");else f(null)}},
+  async register(name,email,pass){enter(email,await call({action:"register",name,email,key:await key(email,pass)}))},
+  async login(email,pass){enter(email,await call({action:"login",email,key:await key(email,pass)}))},
+  async logout(){const old=ses;keep({});cb(user=null);await call({action:"logout",...old}).catch(()=>{})},
+  async reset(email){
+   if(!email)throw Error("Enter your email");
+   await call({action:"sendCode",email});
+   const code=prompt("We emailed a 6-digit code if this account exists. Enter it:");if(!code)throw Error("Reset cancelled");
+   const pass=prompt("New password (6+ characters):");if(!pass||pass.length<6)throw Error("Password too short");
+   await call({action:"reset",email,code:code.trim(),key:await key(email,pass)});
+  },
+  async set(n,on){cb(user=(await authed({action:"set",n,on})).user)}
+ };
+}
+
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function popup(em,title,text,...btns){$("dem").textContent=em;$("dt").textContent=title;$("dp").textContent=text;
+ $("db").replaceChildren(...btns,el("button",{className:"link",textContent:"Close",onclick:()=>$("dlg").close()}));
+ $("dlg").open||$("dlg").showModal()}
+function confetti(){for(let i=0;i<60;i++){const c=el("i",{className:"conf"});c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360} 80% 55%);animation-delay:${Math.random()*.6}s`;document.body.append(c);setTimeout(()=>c.remove(),3000)}}
+function shareLink(first){
+ const url=C.siteUrl||location.href.split(/[?#]/)[0];
+ const msg="My BD Savings Scheme link: "+url;
+ popup(first?"🎉":"📲",first?"Registration complete":"Your link","Send this link to yourself on WhatsApp so you can open it anytime.",
+  el("a",{className:"btn",textContent:"Send on WhatsApp",href:"https://wa.me/?text="+encodeURIComponent(msg),target:"_blank",rel:"noopener"}),
+  el("button",{className:"gold",textContent:"Copy link",onclick:async e=>{try{await navigator.clipboard.writeText(url);e.target.textContent="Copied ✓"}catch{prompt("Copy:",url)}}}));
+}
+async function toggle(n){
+ if(busy)return; const on=!me.paid[n];
+ if(!confirm(on?`BD ${bd(amt(n))} moved to your savings?`:`BD ${bd(amt(n))} - remove this mark?`))return;
+ busy=true;$("app").style.opacity=.5;
+ try{await store.set(n,on);
+  if(on){confetti();const k=Object.keys(me.paid).length;
+   popup(k===100?"🏆":"🎉",k===100?"You saved BD 1,010!":"Congratulations!",`BD ${bd(amt(n))} saved. ${k} of 100 payments done.`)}
+ }catch(e){alert("Could not save. Check your connection and try again.")}
+ busy=false;$("app").style.opacity=1;
+}
+const tile=(n,label)=>el("button",{className:me.paid[n]?"done":"",onclick:()=>toggle(n)},...label);
+function render(){
+ const done=Object.keys(me.paid).map(Number), saved=done.reduce((s,n)=>s+amt(n),0);
+ const week=Math.min(50,Math.max(1,Math.floor((Date.now()-me.createdAt)/WEEK)+1));
+ $("hi").textContent="Hello, "+me.name;
+ $("saved").textContent=bd(saved);$("left").textContent=bd(1010000-saved);$("count").textContent=done.length+"/100";
+ $("prog").style.width=saved/10100+"%";
+ let late=0;for(let w=1;w<week;w++)for(const n of[w,101-w])if(!me.paid[n])late++;
+ $("status").textContent=late?`${late} earlier payment(s) pending. You can mark them below.`:"You are on track.";
+ const end=new Date(me.createdAt+week*WEEK).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+ $("wk").textContent=`Week ${week} of 50 · due by ${end}`;
+ $("due").replaceChildren(...[week,101-week].map((n,i)=>tile(n,["BD "+bd(amt(n)),el("small",{textContent:i?"Large amount":"Small amount"})])));
+ $("grid").replaceChildren(...Array.from({length:100},(_,i)=>tile(i+1,[bd(amt(i+1)).replace(/00$/,"")])));
+}
+function mode(){$("ftitle").textContent=signup?"Register":"Login";$("go").textContent=signup?"Get started":"Login";
+ $("name").hidden=!signup;$("name").required=signup;$("forgot").hidden=signup;$("switch").textContent=signup?"Have an account? Login":"Create an account";$("err").textContent=""}
+for(const a of C.ads||[]){const url=/^(https?:|#)/.test(a.link)?a.link:"#";
+ $("ads").append(el("a",{className:"ad",href:url,target:url==="#"?"_self":"_blank",rel:"noopener sponsored"},...(a.img?[el("img",{src:a.img,alt:a.title})]:[]),el("b",{textContent:a.title}),el("div",{className:"mut",textContent:a.text+" · Ad"})))}
+mode();
+$("switch").onclick=()=>{signup=!signup;mode()};
+try{
+ store=await makeStore();
+ let first=false;
+ store.watch(u=>{me=u;$("auth").hidden=!!u;$("app").hidden=$("out").hidden=!u;if(u){render();if(first){first=false;confetti();shareLink(true)}}});
+ $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
+  const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase(),p=$("pass").value;
+  if(signup&&!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
+  $("go").disabled=true;first=signup;
+  try{signup?await store.register(n,em,p):await store.login(em,p);$("pass").value=""}
+  catch(x){first=false;$("err").textContent=x.message}
+  $("go").disabled=false};
+ $("forgot").onclick=async()=>{try{await store.reset($("email").value.trim());$("err").textContent="Password changed. Please log in."}catch(x){$("err").textContent=x.message}};
+ $("out").onclick=()=>store.logout();
+ $("share").onclick=()=>shareLink(false);
+}catch(e){document.querySelector("section").textContent="Could not load. Check your connection and refresh."}
+</script></body></html>

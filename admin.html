@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>BD Savings Scheme Admin</title><link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600&display=swap" rel="stylesheet"><style>
+:root{--ink:#121212;--mut:#6b6b6b;--line:#e6e6e6;--soft:#f5f5f5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Assistant,system-ui,sans-serif;background:#fff;color:var(--ink);line-height:1.6;letter-spacing:.02em}
+.announce{background:var(--ink);color:#fff;text-align:center;font-size:12px;letter-spacing:.08em;padding:7px}
+header{border-bottom:1px solid var(--line);padding:16px}
+header div{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:19px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}header small{display:block;color:var(--mut);font-size:11px;letter-spacing:.06em;text-transform:none;font-weight:400}
+main{max-width:1100px;margin:auto;padding:0 16px 40px;display:grid;gap:32px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 240px}}
+.card{padding:26px 0;border-bottom:1px solid var(--line)}
+h2{font-size:21px;font-weight:400;margin-bottom:8px}.mut{color:var(--mut);font-size:13px}
+input{width:100%;padding:13px;border:1px solid #bbb;border-radius:0;font:inherit;font-size:16px;margin-top:10px;background:#fff;color:var(--ink)}
+button,.btn{border:1px solid var(--ink);border-radius:0;padding:12px 16px;font:inherit;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.full{width:100%;margin-top:12px}.gold{background:#fff;color:var(--ink)}
+.link{background:none;border:0;color:var(--ink);padding:8px;text-transform:none;letter-spacing:0;text-decoration:underline;font-weight:400}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:12px}
+.stats b{display:block;font-size:20px;font-weight:600}
+.bar{height:3px;background:var(--line);margin:18px 0 8px}.bar i{display:block;height:100%;background:var(--ink);transition:width .6s}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.due button{padding:20px 8px;font-size:18px;background:#fff;color:var(--ink)}.due small{display:block;font-size:11px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.grid button{background:#fff;color:var(--ink);border-color:var(--line);padding:11px 2px;font-weight:400}
+.grid button.done,.due button.done{background:var(--ink);border-color:var(--ink);color:#fff}button.done::after{content:" \2713"}
+.ad{display:block;text-decoration:none;color:var(--ink);background:var(--soft);padding:22px 14px;margin-top:24px;text-align:center}
+.ad img{max-width:100%}
+dialog{margin:auto;border:1px solid var(--line);padding:28px;width:min(360px,92vw);text-align:center;background:#fff;color:var(--ink)}
+dialog::backdrop{background:#0007}dialog .em{font-size:40px}dialog .btn,dialog button{width:100%;margin-top:10px}
+.conf{position:fixed;top:-12px;width:7px;height:12px;z-index:99;pointer-events:none;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+main{display:block}</style></head><body>
+<div class="announce">50 WEEKS · 100 PAYMENTS · BD 1,010</div>
+<header><div><h1>BD Savings Scheme Admin</h1><button class="link" id="out" hidden>Logout</button></div></header>
+<main>
+<form class="card" id="form"><h2>Admin login</h2><input id="pass" type="password" placeholder="Admin key" autocomplete="current-password" required><p class="mut" id="err" role="alert"></p><button class="full">Login</button></form>
+<div id="panel" hidden><div class="card stats"><div><b id="n"></b><span class="mut">Users</span></div><div><b id="t"></b><span class="mut">Marked BD</span></div><div><b id="a"></b><span class="mut">Active (7 days)</span></div></div>
+<div class="card"><input id="q" placeholder="Search name / email"><button class="full gold" id="csv">Download CSV</button><div class="scroll"><table><thead><tr><th>Name<th>Email<th>Joined<th>Payments<th>BD</tr></thead><tbody id="rows"></tbody></table></div></div></div>
+</main>
+<script src="config.js"></script>
+<script type="module">
+const C=window.CONFIG||{}, $=id=>document.getElementById(id);
+if(!C.apiUrl){$("err").textContent="Add the Apps Script URL to config.js (see README.md)";}
+else{
+ let users=[];
+ const row=u=>{const k=Object.keys(u.paid||{}).map(Number);return[u.name,u.email,new Date(u.createdAt).toISOString().slice(0,10),k.length,(k.reduce((s,n)=>s+n*200,0)/1000).toFixed(3)]};
+ const show=()=>{const q=$("q").value.toLowerCase();$("rows").replaceChildren(...users.filter(u=>(u.name+u.email).toLowerCase().includes(q)).map(u=>{const tr=document.createElement("tr");for(const v of row(u)){const td=document.createElement("td");td.textContent=v;tr.append(td)}return tr}))};
+ $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="Loading...";
+  try{const r=await (await fetch(C.apiUrl,{method:"POST",body:JSON.stringify({action:"admin",key:$("pass").value})})).json();
+   if(r.error)throw Error(r.error);
+   users=r.users;$("err").textContent="";$("pass").value="";$("form").hidden=true;$("out").hidden=$("panel").hidden=false;
+   $("n").textContent=users.length;
+   $("t").textContent=users.reduce((s,x)=>s+Number(row(x)[4]),0).toFixed(3);
+   $("a").textContent=users.filter(x=>Object.values(x.paid||{}).some(t=>Date.now()-t<6048e5)).length;show();
+  }catch(x){$("err").textContent=x.message}};
+ $("out").onclick=()=>location.reload();$("q").oninput=show;
+ $("csv").onclick=()=>{const cell=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+  const csv=[["Name","Email","Joined","Count","BD"],...users.map(row)].map(r=>r.map(cell).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="users.csv";a.click()};
+}
+</script></body></html>
