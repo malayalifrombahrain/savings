@@ -62,7 +62,7 @@ body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(
 @keyframes blink{50%{box-shadow:0 0 0 5px #d4af5a77}}@media(prefers-reduced-motion:reduce){.next{animation:none!important}}
 </style><link rel="icon" href="logo.svg"></head><body>
 <div class="announce">WEEKLY OR MONTHLY · 100 PAYMENTS · BD 1,010</div>
-<header><div><button class="link" id="cog" hidden>Settings</button><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small></small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
+<header><div><button class="link" id="cog" hidden>Settings</button><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small>Souqify × malayali.from.bahrain</small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
 <main><section>
 <div id="auth" hidden>
  <div class="hero"><h2>Save BD 1,010</h2><p>Weekly or monthly. You choose the pace.</p></div>
@@ -70,7 +70,7 @@ body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(
   <input id="name" placeholder="Name" autocomplete="name" maxlength="60">
   <input id="email" type="email" placeholder="Gmail address" autocomplete="email" required>
   <input id="pass" type="password" placeholder="Password (6+)" minlength="6" required>
-  <div id="plan"><select id="freq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="count" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><p class="mut" id="hint"></p></div>
+  <div id="plan"><select id="freq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="rcount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><p class="mut" id="hint"></p></div>
   <p class="mut" id="err" role="alert"></p>
   <button class="full" id="go"></button>
   <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
@@ -166,7 +166,7 @@ try{paint(localStorage.bdtheme)}catch{}
 const plan=()=>({freq:"weekly",count:2,base:0,theme:"Emerald",...me?.prefs});
 const addM=(t,m)=>{const d=new Date(t),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
 const hint=(f,c)=>`${Math.ceil(100/c)} ${f==="monthly"?"months":"weeks"} for all 100 amounts if started fresh.`;
-for(const [f,c,h] of [["freq","count","hint"],["sfreq","scount","shint"]])$(f).onchange=$(c).onchange=()=>$(h).textContent=hint($(f).value,+$(c).value);
+for(const [f,c,h] of [["freq","rcount","hint"],["sfreq","scount","shint"]])$(f).onchange=$(c).onchange=()=>$(h).textContent=hint($(f).value,+$(c).value);
 $("freq").onchange();
 let theme="Emerald";
 function swatches(){$("themes").replaceChildren(...Object.entries(THEMES).map(([n,v])=>{const c=v.split(" "),b=el("button",{type:"button",textContent:n,onclick:()=>{theme=n;paint(n);swatches()}});b.style.cssText=`background:#${c[1]};color:#${c[2]};box-shadow:inset 0 -6px #${c[0]}`;b.setAttribute("aria-pressed",n===theme);return b}))}
@@ -240,7 +240,7 @@ try{
   const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase(),p=$("pass").value;
   if(signup&&!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
   $("go").disabled=true;first=signup;
-  try{signup?await store.register(n,em,p,{freq:$("freq").value,count:+$("count").value}):await store.login(em,p);$("pass").value=""}
+  try{signup?await store.register(n,em,p,{freq:$("freq").value,count:+$("rcount").value}):await store.login(em,p);$("pass").value=""}
   catch(x){first=false;$("err").textContent=x.message}
   $("go").disabled=false};
  $("forgot").onclick=async()=>{try{await store.reset($("email").value.trim());$("err").textContent="Password changed. Please log in."}catch(x){$("err").textContent=x.message}};
