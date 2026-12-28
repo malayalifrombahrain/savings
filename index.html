@@ -60,6 +60,7 @@ body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(
 #themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}#themes button{margin:0;font-size:11px;border:2px solid transparent}#themes button[aria-pressed=true]{border-color:var(--ink)}
 .grid button.next,.due button.next{border:2px solid #d4af5a;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{box-shadow:0 0 0 5px #d4af5a77}}@media(prefers-reduced-motion:reduce){.next{animation:none!important}}
+button.done::after{content:none}.grid small,.due small{display:block;font-size:10px;font-weight:400;letter-spacing:0;text-transform:none}
 </style><link rel="icon" href="logo.svg"></head><body>
 <div class="announce">WEEKLY OR MONTHLY · 100 PAYMENTS · BD 1,010</div>
 <header><div><button class="link" id="cog" hidden>Settings</button><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small>Souqify × malayali.from.bahrain</small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
@@ -70,7 +71,7 @@ body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(
   <input id="name" placeholder="Name" autocomplete="name" maxlength="60">
   <input id="email" type="email" placeholder="Gmail address" autocomplete="email" required>
   <input id="pass" type="password" placeholder="Password (6+)" minlength="6" required>
-  <div id="plan"><select id="freq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="rcount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><p class="mut" id="hint"></p></div>
+  <div id="plan"><select id="freq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="rcount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><label class="mut">First due date<input type="date" id="rdate"></label><p class="mut" id="hint"></p></div>
   <p class="mut" id="err" role="alert"></p>
   <button class="full" id="go"></button>
   <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
@@ -86,7 +87,7 @@ body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(
 <div class="card" id="board" hidden><h2>Top 5 savers this week</h2><p class="mut">Marked since Sunday. Resets every week.</p><ol id="top"></ol></div>
 </section><aside id="ads" hidden></aside></main>
 <footer>© BD Savings Scheme</footer>
-<dialog id="set"><h2>Settings</h2><p class="mut" id="semail"></p><input id="sname" aria-label="Name" maxlength="60"><select id="sfreq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="scount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><p class="mut" id="shint"></p><div id="themes"></div><p class="mut" id="serr" role="alert"></p><button id="ssave">Save changes</button><button class="link" id="scancel">Cancel</button></dialog>
+<dialog id="set"><h2>Settings</h2><p class="mut" id="semail"></p><input id="sname" aria-label="Name" maxlength="60"><select id="sfreq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="scount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><label class="mut">Next due date<input type="date" id="sdate"></label><p class="mut" id="shint"></p><div id="themes"></div><p class="mut" id="serr" role="alert"></p><button id="ssave">Save changes</button><button class="link" id="scancel">Cancel</button></dialog>
 <dialog id="dlg"><div class="em" id="dem"></div><h2 id="dt"></h2><p id="dp"></p><div id="db"></div></dialog>
 <script src="config.js"></script>
 <script type="module">
@@ -105,7 +106,7 @@ async function makeStore(){
     return {ads:C.ads||[],top:!mem?.in?null:t?[{name:shortName(mem.name),total:t/1000}]:[]}},
    watch(f){cb=f;f(mem&&mem.in?mem:null)},
    async register(name,email,pass,prefs){put({name,email,createdAt:Date.now(),paid:{},prefs,in:true});cb(mem)},
-   async profile({name,...s}){const old={freq:"weekly",count:2,...mem.prefs};if(old.freq!==s.freq||old.count!==s.count){s.since=Date.now();s.base=Object.keys(mem.paid).length}put({...mem,name:name||mem.name,prefs:{...old,...s}});cb(mem)},
+   async profile({name,...s}){const old={freq:"weekly",count:2,...mem.prefs};if(old.freq!==s.freq||old.count!==s.count||(s.start&&s.start!==old.start)){s.since=Date.now();s.base=Object.keys(mem.paid).length}put({...mem,name:name||mem.name,prefs:{...old,...s}});cb(mem)},
    async login(email){if(!mem||mem.email!==email)throw Error("Demo: please register first");put({...mem,in:true});cb(mem)},
    async logout(){put({...mem,in:false});cb(null)},
    async reset(){throw Error("Password reset is not available in demo mode")},
@@ -165,15 +166,25 @@ function paint(name){const t=(THEMES[name]||THEMES.Emerald).split(" ");["brand",
 try{paint(localStorage.bdtheme)}catch{}
 const plan=()=>({freq:"weekly",count:2,base:0,theme:"Emerald",...me?.prefs});
 const addM=(t,m)=>{const d=new Date(t),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
+const ymd=d=>d.toLocaleDateString("en-CA"), today=()=>ymd(new Date());
+const short=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const dueDate=(start,i,monthly)=>{const [y,m,d]=start.split("-").map(Number);return monthly?new Date(y,m-1+i,Math.min(d,new Date(y,m+i,0).getDate())):new Date(y,m-1,d+7*i)};
+const firstDue=p=>p.start||ymd(new Date((p.freq==="monthly"?addM(p.since||me.createdAt,1):(p.since||me.createdAt)+WEEK)-864e5));
+const nextDue=()=>{const p=plan(),paid=Object.keys(me.paid).length-p.base;return ymd(dueDate(firstDue(p),Math.max(0,Math.floor(paid/p.count)),p.freq==="monthly"))};
+$("rdate").min=$("rdate").value=today();
+let shown="";
 const hint=(f,c)=>`${Math.ceil(100/c)} ${f==="monthly"?"months":"weeks"} for all 100 amounts if started fresh.`;
 for(const [f,c,h] of [["freq","rcount","hint"],["sfreq","scount","shint"]])$(f).onchange=$(c).onchange=()=>$(h).textContent=hint($(f).value,+$(c).value);
 $("freq").onchange();
 let theme="Emerald";
 function swatches(){$("themes").replaceChildren(...Object.entries(THEMES).map(([n,v])=>{const c=v.split(" "),b=el("button",{type:"button",textContent:n,onclick:()=>{theme=n;paint(n);swatches()}});b.style.cssText=`background:#${c[1]};color:#${c[2]};box-shadow:inset 0 -6px #${c[0]}`;b.setAttribute("aria-pressed",n===theme);return b}))}
-$("cog").onclick=()=>{const p=plan();theme=p.theme;$("semail").textContent=me.email;$("sname").value=me.name;$("sfreq").value=p.freq;$("scount").value=p.count;$("serr").textContent="";$("sfreq").onchange();swatches();$("set").showModal()};
+$("cog").onclick=()=>{const p=plan();theme=p.theme;$("semail").textContent=me.email;$("sname").value=me.name;$("sfreq").value=p.freq;$("scount").value=p.count;$("serr").textContent="";$("sdate").min=today();shown=nextDue()<today()?today():nextDue();$("sdate").value=shown;$("sfreq").onchange();swatches();$("set").showModal()};
 $("scancel").onclick=()=>$("set").close();
 $("set").onclose=()=>paint(plan().theme);
-$("ssave").onclick=async()=>{$("ssave").disabled=true;try{await store.profile({name:$("sname").value.trim(),freq:$("sfreq").value,count:+$("scount").value,theme});$("set").close()}catch(e){$("serr").textContent="Could not save. "+e.message}$("ssave").disabled=false};
+$("ssave").onclick=async()=>{const p=plan(),freq=$("sfreq").value,count=+$("scount").value,date=$("sdate").value;
+ const moved=freq!==p.freq||count!==p.count||date!==shown;
+ if(moved&&!(date>=today()))return $("serr").textContent="Choose today or a later date.";
+ $("ssave").disabled=true;try{await store.profile({start:moved?date:p.start||"",name:$("sname").value.trim(),freq:$("sfreq").value,count:+$("scount").value,theme});$("set").close()}catch(e){$("serr").textContent="Could not save. "+e.message}$("ssave").disabled=false};
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 function popup(em,title,text,...btns){$("dem").textContent=em;$("dt").textContent=title;$("dp").textContent=text;
  $("db").replaceChildren(...btns,el("button",{className:"link",textContent:"Close",onclick:()=>$("dlg").close()}));
@@ -196,25 +207,29 @@ async function toggle(n){
  }catch(e){alert("Could not save. Check your connection and try again.")}
  busy=false;$("app").style.opacity=1;
 }
-const tile=(n,label,next)=>el("button",{className:me.paid[n]?"done":next?"next":"",onclick:()=>toggle(n)},...label);
+function tile(n,amount,next){
+ const at=me.paid[n], note=at?"Marked "+short(at):next.list.includes(n)?(next.late?"Overdue ":"Due ")+short(next.date):"";
+ return el("button",{className:at?"done":next.late&&note?"next":"",onclick:()=>toggle(n)},at?amount+" \u2713":amount,...(note?[el("small",{textContent:note})]:[]));
+}
 function render(){
- const p=plan(), monthly=p.freq==="monthly", k=p.count, unit=monthly?"Month":"Week";
+ const p=plan(), monthly=p.freq==="monthly", k=p.count;
  paint(p.theme);
  const done=Object.keys(me.paid).map(Number), saved=done.reduce((s,n)=>s+amt(n),0);
- const since=p.since||me.createdAt, now=Date.now(), at=i=>monthly?addM(since,i):since+i*WEEK;
- let i=0;while(at(i+1)<=now)i++;
+ const paid=Math.max(0,done.length-p.base), slot=Math.floor(paid/k), start=firstDue(p);
+ const date=dueDate(start,slot,monthly), late=ymd(date)<today();
  $("hi").textContent="Hello, "+me.name;
  $("saved").textContent=bd(saved);$("left").textContent=bd(1010000-saved);$("count").textContent=done.length+"/100";
  $("prog").style.width=saved/10100+"%";
- const paidNow=done.filter(n=>me.paid[n]>=at(i));
- const late=Math.max(0,Math.min(100-p.base,i*k)-(done.length-p.base-paidNow.length));
- $("status").textContent=late?`${late} earlier payment(s) pending. You can mark them below.`:"You are on track.";
- const open=Array.from({length:100},(_,x)=>x+1).filter(n=>!me.paid[n]), next=[];
- for(let j=paidNow.length;j<k&&open.length;j++)next.push((done.length+next.length)%2?open.pop():open.shift());
- const end=new Date(at(i+1)-1).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
- $("wk").textContent=next.length?`${unit} ${i+1} · due by ${end}`:`${unit} ${i+1} complete`;
- $("due").replaceChildren(...[...paidNow,...next].sort((x,y)=>x-y).map(n=>tile(n,["BD "+bd(amt(n)),el("small",{textContent:me.paid[n]?"Saved":"Due now"})],next.includes(n))));
- $("grid").replaceChildren(...Array.from({length:100},(_,x)=>tile(x+1,[bd(amt(x+1)).replace(/00$/,"")],next.includes(x+1))));
+ const open=Array.from({length:100},(_,x)=>x+1).filter(n=>!me.paid[n]), list=[];
+ for(let j=paid%k;j<k&&open.length;j++)list.push((done.length+list.length)%2?open.pop():open.shift());
+ let passed=0;while(passed<100&&ymd(dueDate(start,passed,monthly))<today())passed++;
+ const behind=Math.min(100-done.length,Math.max(0,passed*k-paid));
+ $("status").textContent=behind?`${behind} payment(s) overdue.`:"You are on track.";
+ $("wk").textContent=list.length?`${monthly?"Month":"Week"} ${slot+1} · due ${short(date)}`:"All 100 amounts saved";
+ const next={list,date,late};
+ const recent=done.filter(n=>me.paid[n]).sort((x,y)=>me.paid[y]-me.paid[x]).slice(0,paid%k);
+ $("due").replaceChildren(...[...recent,...list].sort((x,y)=>x-y).map(n=>tile(n,"BD "+bd(amt(n)),next)));
+ $("grid").replaceChildren(...Array.from({length:100},(_,x)=>tile(x+1,bd(amt(x+1)).replace(/00$/,""),next)));
 }
 function mode(){$("ftitle").textContent=signup?"Register":"Login";$("go").textContent=signup?"Get started":"Login";
  $("name").hidden=$("plan").hidden=!signup;$("name").required=signup;$("forgot").hidden=signup;$("switch").textContent=signup?"Have an account? Login":"Create an account";$("err").textContent=""}
@@ -239,8 +254,9 @@ try{
  $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
   const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase(),p=$("pass").value;
   if(signup&&!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
+  if(signup&&!($("rdate").value>=today()))return $("err").textContent="Choose a first due date from today onwards";
   $("go").disabled=true;first=signup;
-  try{signup?await store.register(n,em,p,{freq:$("freq").value,count:+$("rcount").value}):await store.login(em,p);$("pass").value=""}
+  try{signup?await store.register(n,em,p,{freq:$("freq").value,count:+$("rcount").value,start:$("rdate").value}):await store.login(em,p);$("pass").value=""}
   catch(x){first=false;$("err").textContent=x.message}
   $("go").disabled=false};
  $("forgot").onclick=async()=>{try{await store.reset($("email").value.trim());$("err").textContent="Password changed. Please log in."}catch(x){$("err").textContent=x.message}};
