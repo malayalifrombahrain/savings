@@ -94,8 +94,24 @@ summary{text-transform:none;letter-spacing:0;font-size:15px}
 .ad,dialog{border-radius:20px}
 .ad{background:var(--bg);border:1px solid var(--line)}
 footer{border:0}
+
+/* habits and ranks */
+.lvl{display:inline-block;margin-left:8px;padding:3px 12px;border-radius:99px;background:#f2c14e;color:#2b2100;font-size:12px;vertical-align:middle}
+.streak{display:flex;align-items:center;gap:14px}.streak b{font-size:48px;font-weight:800;line-height:1;color:var(--ink)}
+.dots{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:18px 0}
+.dots i{height:34px;border-radius:10px;background:var(--line)}.dots i.on{background:var(--brand)}.dots i:last-child{outline:2px dashed #d4af5a;outline-offset:2px}
+.badges{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:11px;margin-top:16px}
+.badges span{font-size:28px;display:block}.badges .lock{opacity:.3;filter:grayscale(1)}
+#board ol#top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-top:14px}
+#board #top li{grid-column:1/-1;border:0;border-radius:14px;background:var(--soft);padding:12px;align-items:center;overflow-wrap:anywhere}
+#board #top li.pod{grid-column:auto;grid-row:1;flex-direction:column;gap:2px;text-align:center;padding:14px 4px;min-height:118px;justify-content:flex-end}
+#board #top li.pod b{margin:0;font-size:13px}#board #top li.pod span{width:auto;font-size:30px}
+#board #top li.p1{grid-column:2;min-height:158px;background:#f2c14e;color:#2b2100}
+#board #top li.p2{grid-column:1;min-height:136px;background:#d9dee3;color:#1c2227}
+#board #top li.p3{grid-column:3;background:#e8b48a;color:#33190a}
+#mine{margin-top:12px;padding:14px;border-radius:14px;background:var(--brand);color:var(--on);font-weight:700;text-align:center}
 </style><link rel="icon" href="logo.svg"></head><body>
-<div class="announce">WEEKLY OR MONTHLY · 100 PAYMENTS · BD 1,010</div>
+<div class="announce">WEEKLY OR MONTHLY · 100 PAYMENTS · BD 1,010.000</div>
 <header><div><button class="link" id="cog" hidden>Settings</button><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small>DON'T DO FAKE CLICKS, IT'S FOR YOU</small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
 <main><section>
 <div id="auth" hidden>
@@ -111,10 +127,11 @@ footer{border:0}
 <div id="app" hidden>
  <div class="card"><h2 id="hi"></h2><div class="stats"><div><b id="saved"></b><span class="mut">Savings balance (BD)</span></div><div><b id="left"></b><span class="mut">Left to save (BD)</span></div><div><b id="count"></b><span class="mut">Payments</span></div></div><div class="bar"><i id="prog"></i></div><p class="mut" id="status"></p></div>
  <div class="card mid"><h2 id="wk"></h2><p class="mut">Tap once you have saved it.</p><div class="due" id="due"></div></div>
+ <div class="card"><h2>Your saving habit</h2><div class="streak"><b id="streak"></b><p id="smsg"></p></div><div class="dots" id="dots" role="img"></div><p class="mut" id="goal"></p><div class="badges" id="badges"></div></div>
  <div class="card mid"><h2>All 100 amounts (BD)</h2><p class="mut">Tap any amount to mark or unmark it.</p><div class="grid" id="grid"></div></div>
  <button class="full gold" id="share">Save my link on WhatsApp</button>
 </div>
-<div class="card" id="board" hidden><h2>Top 5 savers this week</h2><p class="mut">Marked since Sunday. Resets every week.</p><ol id="top"></ol></div>
+<div class="card" id="board" hidden><h2>Weekly leaderboard</h2><p class="mut">Marked since Sunday. Resets every week.</p><ol id="top"></ol><p id="mine" hidden></p></div>
 </section><aside id="ads" hidden></aside></main>
 <footer>© BD Savings Scheme</footer>
 <dialog id="set"><h2>Settings</h2><p class="mut" id="semail"></p><input id="sname" aria-label="Name" maxlength="60"><select id="sfreq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="scount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><label class="mut">Next due date<input type="date" id="sdate"></label><p class="mut" id="shint"></p><div id="themes"></div><p class="mut" id="serr" role="alert"></p><button id="ssave">Save changes</button><button class="link" id="scancel">Cancel</button></dialog>
@@ -155,7 +172,7 @@ async function makeStore(){
  return {
   async info(){
    const d=await call({action:"public"});
-   if(ses.token)d.top=(await authed({action:"board"}).catch(()=>({}))).top;
+   if(ses.token){const b=await authed({action:"board"}).catch(()=>({}));d.top=b.top;d.mine=b.mine}
    return d},
   async watch(f){cb=f;if(!ses.token)return f(null);
    try{f(user=(await authed({action:"me"})).user)}catch(e){if(ses.token)alert("Could not load. Check your connection and refresh.");else f(null)}},
@@ -217,13 +234,34 @@ async function toggle(n){
  busy=true;$("app").style.opacity=.5;
  try{await store.set(n,on);refresh();
   if(on){confetti();const k=Object.keys(me.paid).length;
-   popup(k===100?"🏆":"🎉",k===100?"You saved BD 1,010!":"Congratulations!",`BD ${bd(amt(n))} saved. ${k} of 100 payments done.`)}
+   popup(k===100?"🏆":"🎉",k===100?"You saved BD 1,010.000!":"Congratulations!",`BD ${bd(amt(n))} saved. ${k} of 100 payments done.`)}
  }catch(e){alert("Could not save. Check your connection and try again.")}
  busy=false;$("app").style.opacity=1;
 }
 function tile(n,amount,next){
  const at=me.paid[n], note=at?"Marked "+short(at):next.list.includes(n)?(next.late?"Overdue ":"Due ")+short(next.date):"";
  return el("button",{className:at?"done":next.late&&note?"next":"",onclick:()=>toggle(n)},at?amount+" \u2713":amount,...(note?[el("small",{textContent:note})]:[]));
+}
+function habits(){
+ const m=plan().freq==="monthly", unit=m?"month":"week";
+ const key=t=>{if(!m)return Math.floor((t+108e5-3*864e5)/WEEK);const d=new Date(t+108e5);return d.getUTCFullYear()*12+d.getUTCMonth()};
+ const at=Object.values(me.paid), set=new Set(at.map(key)), now=key(Date.now());
+ let n=0;for(let k=set.has(now)?now:now-1;set.has(k);k--)n++;
+ $("streak").textContent=n;
+ $("smsg").textContent=`${unit} saving streak. `+(set.has(now)?`This ${unit} is done.`:n?`Save this ${unit} to keep it going.`:`Save once to start it.`);
+ $("dots").replaceChildren(...Array.from({length:8},(_,i)=>el("i",{className:set.has(now-7+i)?"on":""})));
+ $("dots").ariaLabel=`Saved in ${[0,1,2,3,4,5,6,7].filter(i=>set.has(now-i)).length} of the last 8 ${unit}s`;
+ const total=Object.keys(me.paid).reduce((a,k)=>a+amt(+k),0)/1000, L=[["Starter",0],["Bronze",50],["Silver",200],["Gold",500],["Platinum",800],["Champion",1010]];
+ let i=0;while(L[i+1]&&total>=L[i+1][1])i++;
+ $("hi").append(el("em",{className:"lvl",textContent:L[i][0]}));
+ $("goal").textContent=L[i+1]?`BD ${(L[i+1][1]-total).toFixed(3)} more to reach ${L[i+1][0]}.`:"You reached the top level.";
+ const c=at.length;
+ $("badges").replaceChildren(...[["🌱","First save",c>=1],["🔥","4 in a row",n>=4],["⭐","10 saves",c>=10],["💎","50 saves",c>=50],["🏆","All 100",c>=100]].map(([e,t,ok])=>el("div",{className:ok?"":"lock",title:ok?"Earned":"Not earned yet"},el("span",{textContent:e}),t)));
+}
+function ranks(d){
+ $("top").replaceChildren(...(d.top.length?d.top.map((u,i)=>el("li",{className:i<3?"pod p"+(i+1):""},el("span",{textContent:["🥇","🥈","🥉"][i]||i+1}),u.name,el("b",{textContent:"BD "+u.total.toFixed(3)}))):[el("li",{textContent:"No savings marked yet this week. Be the first."})]));
+ const r=d.mine;$("mine").hidden=!r;
+ if(r)$("mine").textContent=r.rank?`Your rank: #${r.rank} of ${r.of}. `+(r.rank>1?`Save BD ${r.gap.toFixed(3)} more to move up.`:"You are leading."):"Save once this week to get your rank.";
 }
 function render(){
  const p=plan(), monthly=p.freq==="monthly", k=p.count;
@@ -243,7 +281,8 @@ function render(){
  const next={list,date,late};
  const recent=done.filter(n=>me.paid[n]).sort((x,y)=>me.paid[y]-me.paid[x]).slice(0,paid%k);
  $("due").replaceChildren(...[...recent,...list].sort((x,y)=>x-y).map(n=>tile(n,"BD "+bd(amt(n)),next)));
- $("grid").replaceChildren(...Array.from({length:100},(_,x)=>tile(x+1,bd(amt(x+1)).replace(/00$/,""),next)));
+ $("grid").replaceChildren(...Array.from({length:100},(_,x)=>tile(x+1,bd(amt(x+1)),next)));
+ habits();
 }
 const web=u=>/^https?:\/\/\S+$/i.test(u||"");
 const weekStart=()=>{const d=new Date(Date.now()+108e5);d.setUTCHours(0,0,0,0);return d.getTime()-d.getUTCDay()*864e5-108e5};
@@ -255,7 +294,7 @@ async function refresh(){
  $("ads").replaceChildren(...ads.map(a=>el("a",{className:"ad",href:a.link,target:"_blank",rel:"noopener sponsored"},...(web(a.img)?[el("img",{src:a.img,alt:""})]:[]),el("b",{textContent:a.title}),el("div",{className:"mut",textContent:a.text}),el("small",{className:"mut",textContent:"Ad"}))));
  $("ads").hidden=!ads.length;document.querySelector("main").classList.toggle("noads",!ads.length);
  $("board").hidden=!me||!d.top;
- if(me&&d.top)$("top").replaceChildren(...(d.top.length?d.top.map((u,i)=>el("li",{},el("span",{textContent:i+1}),u.name,el("b",{textContent:"BD "+u.total.toFixed(3)}))):[el("li",{textContent:"No savings marked yet this week. Be the first."})]));
+ if(me&&d.top)ranks(d);
 }
 
 try{
