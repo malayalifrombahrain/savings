@@ -52,20 +52,29 @@ input,button,.btn,.ad,dialog{border-radius:8px}
 :focus-visible{outline:3px solid #d4af5a;outline-offset:2px}
 @media(min-width:860px){main.noads{grid-template-columns:minmax(0,760px);justify-content:center}}
 #board ol{list-style:none}#board li{display:flex;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}#board li b{margin-left:auto}#board li span{width:24px;color:var(--mut)}#board li:first-child span{color:#a8822b;font-weight:700}
+select{width:100%;padding:12px;margin-top:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+:root{--bg:#fff;--on:#fff}
+body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(--ink)}
+.announce,button,.btn,.grid button.done,.due button.done{color:var(--on)}.gold,.due button,.grid button,.link{color:var(--ink)}
+.grid button.done,.due button.done{background:var(--brand);color:var(--on)}
+#themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}#themes button{margin:0;font-size:11px;border:2px solid transparent}#themes button[aria-pressed=true]{border-color:var(--ink)}
+.grid button.next,.due button.next{border:2px solid #d4af5a;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{box-shadow:0 0 0 5px #d4af5a77}}@media(prefers-reduced-motion:reduce){.next{animation:none!important}}
 </style><link rel="icon" href="logo.svg"></head><body>
-<div class="announce">50 WEEKS · 100 PAYMENTS · BD 1,010</div>
-<header><div><span></span><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small></small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
+<div class="announce">WEEKLY OR MONTHLY · 100 PAYMENTS · BD 1,010</div>
+<header><div><button class="link" id="cog" hidden>Settings</button><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small>Souqify × malayali.from.bahrain</small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
 <main><section>
 <div id="auth" hidden>
- <div class="hero"><h2>Save BD 1,010</h2><p>50 weeks. Two small steps a week.</p></div>
+ <div class="hero"><h2>Save BD 1,010</h2><p>Weekly or monthly. You choose the pace.</p></div>
  <form class="card" id="form"><h2 id="ftitle"></h2>
   <input id="name" placeholder="Name" autocomplete="name" maxlength="60">
   <input id="email" type="email" placeholder="Gmail address" autocomplete="email" required>
   <input id="pass" type="password" placeholder="Password (6+)" minlength="6" required>
+  <div id="plan"><select id="freq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="count" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><p class="mut" id="hint"></p></div>
   <p class="mut" id="err" role="alert"></p>
   <button class="full" id="go"></button>
   <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
-  <p class="mut fine">We never collect money.</p>
+  <p class="mut fine">We never collect money. Admin can see your name, email and progress. Your first name and weekly total may be shown to other logged-in members on the scoreboard.</p>
  </form>
 </div>
 <div id="app" hidden>
@@ -77,6 +86,7 @@ input,button,.btn,.ad,dialog{border-radius:8px}
 <div class="card" id="board" hidden><h2>Top 5 savers this week</h2><p class="mut">Marked since Sunday. Resets every week.</p><ol id="top"></ol></div>
 </section><aside id="ads" hidden></aside></main>
 <footer>© BD Savings Scheme</footer>
+<dialog id="set"><h2>Settings</h2><p class="mut" id="semail"></p><input id="sname" aria-label="Name" maxlength="60"><select id="sfreq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="scount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><p class="mut" id="shint"></p><div id="themes"></div><p class="mut" id="serr" role="alert"></p><button id="ssave">Save changes</button><button class="link" id="scancel">Cancel</button></dialog>
 <dialog id="dlg"><div class="em" id="dem"></div><h2 id="dt"></h2><p id="dp"></p><div id="db"></div></dialog>
 <script src="config.js"></script>
 <script type="module">
@@ -94,7 +104,8 @@ async function makeStore(){
    async info(){const t=mem?Object.entries(mem.paid).filter(([,d])=>d>=weekStart()).reduce((s,[n])=>s+amt(+n),0):0;
     return {ads:C.ads||[],top:!mem?.in?null:t?[{name:shortName(mem.name),total:t/1000}]:[]}},
    watch(f){cb=f;f(mem&&mem.in?mem:null)},
-   async register(name,email){put({name,email,createdAt:Date.now(),paid:{},in:true});cb(mem)},
+   async register(name,email,pass,prefs){put({name,email,createdAt:Date.now(),paid:{},prefs,in:true});cb(mem)},
+   async profile({name,...s}){const old={freq:"weekly",count:2,...mem.prefs};if(old.freq!==s.freq||old.count!==s.count){s.since=Date.now();s.base=Object.keys(mem.paid).length}put({...mem,name:name||mem.name,prefs:{...old,...s}});cb(mem)},
    async login(email){if(!mem||mem.email!==email)throw Error("Demo: please register first");put({...mem,in:true});cb(mem)},
    async logout(){put({...mem,in:false});cb(null)},
    async reset(){throw Error("Password reset is not available in demo mode")},
@@ -124,7 +135,8 @@ async function makeStore(){
    return d},
   async watch(f){cb=f;if(!ses.token)return f(null);
    try{f(user=(await authed({action:"me"})).user)}catch(e){if(ses.token)alert("Could not load. Check your connection and refresh.");else f(null)}},
-  async register(name,email,pass){enter(email,await call({action:"register",name,email,key:await key(email,pass)}))},
+  async register(name,email,pass,prefs){enter(email,await call({action:"register",name,email,...prefs,key:await key(email,pass)}))},
+  async profile(d){const u=(await authed({action:"profile",...d})).user;if(!u.prefs)throw Error("Update Code.gs and deploy a new version.");cb(user=u)},
   async login(email,pass){enter(email,await call({action:"login",email,key:await key(email,pass)}))},
   async logout(){const old=ses;keep({});cb(user=null);await call({action:"logout",...old}).catch(()=>{})},
   async reset(email){
@@ -138,6 +150,30 @@ async function makeStore(){
  };
 }
 
+// brand, background, text, soft, line, muted, text on brand
+const THEMES={Emerald:"0f3d33 ffffff 14211d f4f7f6 e3e8e6 66736e ffffff",
+"Black Gold":"d4af5a 0f0e0c f5efe0 1c1a16 37322a b0a793 14110a",
+"Royal Navy":"14285a fbfbfe 111a33 eef1f9 dde2f0 626b85 ffffff",
+Burgundy:"6b1630 fffaf8 2b1117 f9eeee eedde0 7d636a ffffff",
+"Rose Gold":"a75d5d fff9f7 3a2525 fbeeea f0ddd8 806968 ffffff",
+Champagne:"7a5c1e fdfaf3 2e2614 f6efdf eadfc4 756a50 ffffff",
+"Royal Plum":"4a1d63 fdfaff 231030 f4edf8 e7dcef 6f607a ffffff",
+Ocean:"0b6178 f8fdff 0d2a33 e9f6fa d5eaf1 557681 ffffff",
+Monochrome:"111111 ffffff 111111 f5f5f5 e6e6e6 6b6b6b ffffff",
+"Dark Mode":"e8e8e8 121212 eeeeee 1e1e1e 333333 a0a0a0 121212"};
+function paint(name){const t=(THEMES[name]||THEMES.Emerald).split(" ");["brand","bg","ink","soft","line","mut","on"].forEach((k,i)=>document.documentElement.style.setProperty("--"+k,"#"+t[i]));try{localStorage.bdtheme=name}catch{}}
+try{paint(localStorage.bdtheme)}catch{}
+const plan=()=>({freq:"weekly",count:2,base:0,theme:"Emerald",...me?.prefs});
+const addM=(t,m)=>{const d=new Date(t),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getTime()};
+const hint=(f,c)=>`${Math.ceil(100/c)} ${f==="monthly"?"months":"weeks"} for all 100 amounts if started fresh.`;
+for(const [f,c,h] of [["freq","count","hint"],["sfreq","scount","shint"]])$(f).onchange=$(c).onchange=()=>$(h).textContent=hint($(f).value,+$(c).value);
+$("freq").onchange();
+let theme="Emerald";
+function swatches(){$("themes").replaceChildren(...Object.entries(THEMES).map(([n,v])=>{const c=v.split(" "),b=el("button",{type:"button",textContent:n,onclick:()=>{theme=n;paint(n);swatches()}});b.style.cssText=`background:#${c[1]};color:#${c[2]};box-shadow:inset 0 -6px #${c[0]}`;b.setAttribute("aria-pressed",n===theme);return b}))}
+$("cog").onclick=()=>{const p=plan();theme=p.theme;$("semail").textContent=me.email;$("sname").value=me.name;$("sfreq").value=p.freq;$("scount").value=p.count;$("serr").textContent="";$("sfreq").onchange();swatches();$("set").showModal()};
+$("scancel").onclick=()=>$("set").close();
+$("set").onclose=()=>paint(plan().theme);
+$("ssave").onclick=async()=>{$("ssave").disabled=true;try{await store.profile({name:$("sname").value.trim(),freq:$("sfreq").value,count:+$("scount").value,theme});$("set").close()}catch(e){$("serr").textContent="Could not save. "+e.message}$("ssave").disabled=false};
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 function popup(em,title,text,...btns){$("dem").textContent=em;$("dt").textContent=title;$("dp").textContent=text;
  $("db").replaceChildren(...btns,el("button",{className:"link",textContent:"Close",onclick:()=>$("dlg").close()}));
@@ -160,22 +196,28 @@ async function toggle(n){
  }catch(e){alert("Could not save. Check your connection and try again.")}
  busy=false;$("app").style.opacity=1;
 }
-const tile=(n,label)=>el("button",{className:me.paid[n]?"done":"",onclick:()=>toggle(n)},...label);
+const tile=(n,label,next)=>el("button",{className:me.paid[n]?"done":next?"next":"",onclick:()=>toggle(n)},...label);
 function render(){
+ const p=plan(), monthly=p.freq==="monthly", k=p.count, unit=monthly?"Month":"Week";
+ paint(p.theme);
  const done=Object.keys(me.paid).map(Number), saved=done.reduce((s,n)=>s+amt(n),0);
- const week=Math.min(50,Math.max(1,Math.floor((Date.now()-me.createdAt)/WEEK)+1));
+ const since=p.since||me.createdAt, now=Date.now(), at=i=>monthly?addM(since,i):since+i*WEEK;
+ let i=0;while(at(i+1)<=now)i++;
  $("hi").textContent="Hello, "+me.name;
  $("saved").textContent=bd(saved);$("left").textContent=bd(1010000-saved);$("count").textContent=done.length+"/100";
  $("prog").style.width=saved/10100+"%";
- let late=0;for(let w=1;w<week;w++)for(const n of[w,101-w])if(!me.paid[n])late++;
+ const paidNow=done.filter(n=>me.paid[n]>=at(i));
+ const late=Math.max(0,Math.min(100-p.base,i*k)-(done.length-p.base-paidNow.length));
  $("status").textContent=late?`${late} earlier payment(s) pending. You can mark them below.`:"You are on track.";
- const end=new Date(me.createdAt+week*WEEK).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
- $("wk").textContent=`Week ${week} of 50 · due by ${end}`;
- $("due").replaceChildren(...[week,101-week].map((n,i)=>tile(n,["BD "+bd(amt(n)),el("small",{textContent:i?"Large amount":"Small amount"})])));
- $("grid").replaceChildren(...Array.from({length:100},(_,i)=>tile(i+1,[bd(amt(i+1)).replace(/00$/,"")])));
+ const open=Array.from({length:100},(_,x)=>x+1).filter(n=>!me.paid[n]), next=[];
+ for(let j=paidNow.length;j<k&&open.length;j++)next.push((done.length+next.length)%2?open.pop():open.shift());
+ const end=new Date(at(i+1)-1).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+ $("wk").textContent=next.length?`${unit} ${i+1} · due by ${end}`:`${unit} ${i+1} complete`;
+ $("due").replaceChildren(...[...paidNow,...next].sort((x,y)=>x-y).map(n=>tile(n,["BD "+bd(amt(n)),el("small",{textContent:me.paid[n]?"Saved":"Due now"})],next.includes(n))));
+ $("grid").replaceChildren(...Array.from({length:100},(_,x)=>tile(x+1,[bd(amt(x+1)).replace(/00$/,"")],next.includes(x+1))));
 }
 function mode(){$("ftitle").textContent=signup?"Register":"Login";$("go").textContent=signup?"Get started":"Login";
- $("name").hidden=!signup;$("name").required=signup;$("forgot").hidden=signup;$("switch").textContent=signup?"Have an account? Login":"Create an account";$("err").textContent=""}
+ $("name").hidden=$("plan").hidden=!signup;$("name").required=signup;$("forgot").hidden=signup;$("switch").textContent=signup?"Have an account? Login":"Create an account";$("err").textContent=""}
 const web=u=>/^https?:\/\/\S+$/i.test(u||"");
 const weekStart=()=>{const d=new Date(Date.now()+108e5);d.setUTCHours(0,0,0,0);return d.getTime()-d.getUTCDay()*864e5-108e5};
 const shortName=n=>{const [a,b]=String(n).trim().split(/\s+/);return b?a+" "+b[0]+".":a};
@@ -193,12 +235,12 @@ $("switch").onclick=()=>{signup=!signup;mode()};
 try{
  store=await makeStore();
  let first=false;
- store.watch(u=>{me=u;$("board").hidden=true;refresh();$("auth").hidden=!!u;$("app").hidden=$("out").hidden=!u;if(u){render();if(first){first=false;confetti();shareLink(true)}}});
+ store.watch(u=>{me=u;$("board").hidden=true;refresh();$("auth").hidden=!!u;$("app").hidden=$("out").hidden=$("cog").hidden=!u;if(!u)$("set").close();if(u){render();if(first){first=false;confetti();shareLink(true)}}});
  $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
   const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase(),p=$("pass").value;
   if(signup&&!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
   $("go").disabled=true;first=signup;
-  try{signup?await store.register(n,em,p):await store.login(em,p);$("pass").value=""}
+  try{signup?await store.register(n,em,p,{freq:$("freq").value,count:+$("count").value}):await store.login(em,p);$("pass").value=""}
   catch(x){first=false;$("err").textContent=x.message}
   $("go").disabled=false};
  $("forgot").onclick=async()=>{try{await store.reset($("email").value.trim());$("err").textContent="Password changed. Please log in."}catch(x){$("err").textContent=x.message}};
