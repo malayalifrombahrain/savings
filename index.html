@@ -62,20 +62,18 @@ body,input,dialog,.gold,.due button,.grid button{background:var(--bg);color:var(
 @keyframes blink{50%{box-shadow:0 0 0 5px #d4af5a77}}@media(prefers-reduced-motion:reduce){.next{animation:none!important}}
 button.done::after{content:none}.grid small,.due small{display:block;font-size:10px;font-weight:400;letter-spacing:0;text-transform:none}
 header .brand{grid-column:2;grid-row:1}#cog{grid-column:1;grid-row:1}#out{grid-column:3;grid-row:1}
+@media(max-width:600px){header>div{grid-template-columns:1fr 1fr}header .brand{grid-column:1/-1;grid-row:1}#cog,#out{grid-row:2}#cog{grid-column:1;justify-self:start}#out{grid-column:2;justify-self:end}header h1{font-size:15px;letter-spacing:.04em;line-height:1.35}header small{font-size:10px;letter-spacing:0;text-wrap:balance}}
 </style><link rel="icon" href="logo.svg"></head><body>
 <div class="announce">WEEKLY OR MONTHLY · 100 PAYMENTS · BD 1,010</div>
 <header><div><button class="link" id="cog" hidden>Settings</button><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small>DON'T DO FAKE CLICKS, IT'S FOR YOU</small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
 <main><section>
 <div id="auth" hidden>
  <div class="hero"><h2>Save BD 1,010</h2><p>Weekly or monthly. You choose the pace.</p></div>
- <form class="card" id="form"><h2 id="ftitle"></h2>
-  <input id="name" placeholder="Name" autocomplete="name" maxlength="60">
+ <form class="card" id="form"><h2>Join or log in</h2>
+  <input id="name" required placeholder="Name" autocomplete="name" maxlength="60">
   <input id="email" type="email" placeholder="Gmail address" autocomplete="email" required>
-  <input id="pass" type="password" placeholder="Password (6+)" minlength="6" required>
-  <div id="plan"><select id="freq" aria-label="Scheme"><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="rcount" aria-label="Payments each time"><option value="1">1 payment</option><option value="2" selected>2 payments</option><option value="3">3 payments</option><option value="4">4 payments</option></select><label class="mut">First due date<input type="date" id="rdate"></label><p class="mut" id="hint"></p></div>
   <p class="mut" id="err" role="alert"></p>
-  <button class="full" id="go"></button>
-  <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
+  <button class="full" id="go">Continue</button>
   <p class="mut fine">We never collect money.</p>
  </form>
 </div>
@@ -95,7 +93,7 @@ header .brand{grid-column:2;grid-row:1}#cog{grid-column:1;grid-row:1}#out{grid-c
 const C=window.CONFIG||{}, $=id=>document.getElementById(id);
 const demo=!C.apiUrl;
 const bd=f=>(f/1000).toFixed(3), amt=n=>n*200, WEEK=7*864e5;
-let store, me=null, signup=true, busy=false;
+let store, me=null, busy=false;
 
 async function makeStore(){
  if(demo){ // browser-il mathram, testing-nu
@@ -106,11 +104,9 @@ async function makeStore(){
    async info(){const t=mem?Object.entries(mem.paid).filter(([,d])=>d>=weekStart()).reduce((s,[n])=>s+amt(+n),0):0;
     return {ads:C.ads||[],top:!mem?.in?null:t?[{name:shortName(mem.name),total:t/1000}]:[]}},
    watch(f){cb=f;f(mem&&mem.in?mem:null)},
-   async register(name,email,pass,prefs){put({name,email,createdAt:Date.now(),paid:{},prefs,in:true});cb(mem)},
+   async join(name,email){put(mem&&mem.email===email?{...mem,in:true}:{name,email,createdAt:Date.now(),paid:{},prefs:{freq:"weekly",count:2},in:true});cb(mem)},
    async profile({name,...s}){const old={freq:"weekly",count:2,...mem.prefs};if(old.freq!==s.freq||old.count!==s.count||(s.start&&s.start!==old.start)){s.since=Date.now();s.base=Object.keys(mem.paid).length}put({...mem,name:name||mem.name,prefs:{...old,...s}});cb(mem)},
-   async login(email){if(!mem||mem.email!==email)throw Error("Demo: please register first");put({...mem,in:true});cb(mem)},
    async logout(){put({...mem,in:false});cb(null)},
-   async reset(){throw Error("Password reset is not available in demo mode")},
    async set(n,on){const p={...mem.paid};on?p[n]=Date.now():delete p[n];put({...mem,paid:p});cb(mem)}
   };
  }
@@ -123,11 +119,6 @@ async function makeStore(){
   if(r.error)throw Error(r.error);
   return r;
  }
- async function key(email,pass){ // password phone-il ninnu nerittu pokunnilla
-  const t=new TextEncoder(), k=await crypto.subtle.importKey("raw",t.encode(pass),"PBKDF2",false,["deriveBits"]);
-  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:t.encode("bdss:"+email),iterations:150000},k,256);
-  return btoa(String.fromCharCode(...new Uint8Array(bits)));
- }
  const enter=(email,r)=>{keep({email,token:r.token});cb(user=r.user)};
  const authed=async body=>{const r=await call({...body,...ses});if(r.expired){keep({});cb(user=null);throw Error("Please log in again")}return r};
  return {
@@ -137,17 +128,9 @@ async function makeStore(){
    return d},
   async watch(f){cb=f;if(!ses.token)return f(null);
    try{f(user=(await authed({action:"me"})).user)}catch(e){if(ses.token)alert("Could not load. Check your connection and refresh.");else f(null)}},
-  async register(name,email,pass,prefs){enter(email,await call({action:"register",name,email,...prefs,key:await key(email,pass)}))},
+  async join(name,email){const r=await call({action:"join",name,email});enter(email,r);return r.isNew},
   async profile(d){const u=(await authed({action:"profile",...d})).user;if(!u.prefs)throw Error("Update Code.gs and deploy a new version.");cb(user=u)},
-  async login(email,pass){enter(email,await call({action:"login",email,key:await key(email,pass)}))},
   async logout(){const old=ses;keep({});cb(user=null);await call({action:"logout",...old}).catch(()=>{})},
-  async reset(email){
-   if(!email)throw Error("Enter your email");
-   await call({action:"sendCode",email});
-   const code=prompt("We emailed a 6-digit code if this account exists. Enter it:");if(!code)throw Error("Reset cancelled");
-   const pass=prompt("New password (6+ characters):");if(!pass||pass.length<6)throw Error("Password too short");
-   await call({action:"reset",email,code:code.trim(),key:await key(email,pass)});
-  },
   async set(n,on){cb(user=(await authed({action:"set",n,on})).user)}
  };
 }
@@ -172,11 +155,10 @@ const short=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"shor
 const dueDate=(start,i,monthly)=>{const [y,m,d]=start.split("-").map(Number);return monthly?new Date(y,m-1+i,Math.min(d,new Date(y,m+i,0).getDate())):new Date(y,m-1,d+7*i)};
 const firstDue=p=>p.start||ymd(new Date((p.freq==="monthly"?addM(p.since||me.createdAt,1):(p.since||me.createdAt)+WEEK)-864e5));
 const nextDue=()=>{const p=plan(),paid=Object.keys(me.paid).length-p.base;return ymd(dueDate(firstDue(p),Math.max(0,Math.floor(paid/p.count)),p.freq==="monthly"))};
-$("rdate").min=$("rdate").value=today();
+
 let shown="";
 const hint=(f,c)=>`${Math.ceil(100/c)} ${f==="monthly"?"months":"weeks"} for all 100 amounts if started fresh.`;
-for(const [f,c,h] of [["freq","rcount","hint"],["sfreq","scount","shint"]])$(f).onchange=$(c).onchange=()=>$(h).textContent=hint($(f).value,+$(c).value);
-$("freq").onchange();
+for(const [f,c,h] of [["sfreq","scount","shint"]])$(f).onchange=$(c).onchange=()=>$(h).textContent=hint($(f).value,+$(c).value);
 let theme="Emerald";
 function swatches(){$("themes").replaceChildren(...Object.entries(THEMES).map(([n,v])=>{const c=v.split(" "),b=el("button",{type:"button",textContent:n,onclick:()=>{theme=n;paint(n);swatches()}});b.style.cssText=`background:#${c[1]};color:#${c[2]};box-shadow:inset 0 -6px #${c[0]}`;b.setAttribute("aria-pressed",n===theme);return b}))}
 $("cog").onclick=()=>{const p=plan();theme=p.theme;$("semail").textContent=me.email;$("sname").value=me.name;$("sfreq").value=p.freq;$("scount").value=p.count;$("serr").textContent="";$("sdate").min=today();shown=nextDue()<today()?today():nextDue();$("sdate").value=shown;$("sfreq").onchange();swatches();$("set").showModal()};
@@ -232,8 +214,6 @@ function render(){
  $("due").replaceChildren(...[...recent,...list].sort((x,y)=>x-y).map(n=>tile(n,"BD "+bd(amt(n)),next)));
  $("grid").replaceChildren(...Array.from({length:100},(_,x)=>tile(x+1,bd(amt(x+1)).replace(/00$/,""),next)));
 }
-function mode(){$("ftitle").textContent=signup?"Register":"Login";$("go").textContent=signup?"Get started":"Login";
- $("name").hidden=$("plan").hidden=!signup;$("name").required=signup;$("forgot").hidden=signup;$("switch").textContent=signup?"Have an account? Login":"Create an account";$("err").textContent=""}
 const web=u=>/^https?:\/\/\S+$/i.test(u||"");
 const weekStart=()=>{const d=new Date(Date.now()+108e5);d.setUTCHours(0,0,0,0);return d.getTime()-d.getUTCDay()*864e5-108e5};
 const shortName=n=>{const [a,b]=String(n).trim().split(/\s+/);return b?a+" "+b[0]+".":a};
@@ -246,21 +226,18 @@ async function refresh(){
  $("board").hidden=!me||!d.top;
  if(me&&d.top)$("top").replaceChildren(...(d.top.length?d.top.map((u,i)=>el("li",{},el("span",{textContent:i+1}),u.name,el("b",{textContent:"BD "+u.total.toFixed(3)}))):[el("li",{textContent:"No savings marked yet this week. Be the first."})]));
 }
-mode();
-$("switch").onclick=()=>{signup=!signup;mode()};
+
 try{
  store=await makeStore();
  let first=false;
  store.watch(u=>{me=u;$("board").hidden=true;refresh();$("auth").hidden=!!u;$("app").hidden=$("out").hidden=$("cog").hidden=!u;if(!u)$("set").close();if(u){render();if(first){first=false;confetti();shareLink(true)}}});
  $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
-  const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase(),p=$("pass").value;
-  if(signup&&!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
-  if(signup&&!($("rdate").value>=today()))return $("err").textContent="Choose a first due date from today onwards";
-  $("go").disabled=true;first=signup;
-  try{signup?await store.register(n,em,p,{freq:$("freq").value,count:+$("rcount").value,start:$("rdate").value}):await store.login(em,p);$("pass").value=""}
+  const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase();
+  if(!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
+  $("go").disabled=true;first=true;
+  try{if(await store.join(n,em)===false)first=false}
   catch(x){first=false;$("err").textContent=x.message}
   $("go").disabled=false};
- $("forgot").onclick=async()=>{try{await store.reset($("email").value.trim());$("err").textContent="Password changed. Please log in."}catch(x){$("err").textContent=x.message}};
  $("out").onclick=()=>store.logout();
  $("share").onclick=()=>shareLink(false);
 }catch(e){document.querySelector("section").textContent="Could not load. Check your connection and refresh."}
