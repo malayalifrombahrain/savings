@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>BD Savings Scheme Admin</title><link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600&display=swap" rel="stylesheet"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>BD Savings Scheme Admin</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet"><style>
 :root{--ink:#121212;--mut:#6b6b6b;--line:#e6e6e6;--soft:#f5f5f5}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Assistant,system-ui,sans-serif;background:#fff;color:var(--ink);line-height:1.6;letter-spacing:.02em}
@@ -30,29 +30,52 @@ dialog::backdrop{background:#0007}dialog .em{font-size:40px}dialog .btn,dialog b
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 .scroll{overflow-x:auto}[hidden]{display:none!important}
-main{display:block}</style></head><body>
+main{display:block}
+/* theme */
+:root{--ink:#14211d;--mut:#66736e;--line:#e3e8e6;--soft:#f4f7f6;--brand:#0f3d33}
+body,h1,h2,.stats b,header small{font-family:Manrope,system-ui,sans-serif}h2{font-weight:600}
+.announce,button,.btn,.grid button.done,.due button.done,.bar i{background-color:var(--brand);border-color:var(--brand)}
+input,button,.btn,.ad,dialog{border-radius:8px}
+.gold,.due button,.grid button{background:#fff;color:var(--ink)}.link{background:none;color:var(--brand)}
+.grid button,.due button{border-color:var(--line)}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}.brand img{width:38px;height:38px}
+:focus-visible{outline:3px solid #d4af5a;outline-offset:2px}
+header .brand{margin:0}fieldset{border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px}label{display:block;font-size:13px;margin-top:8px}td button{padding:4px 8px}</style><link rel="icon" href="logo.svg"></head><body>
 <div class="announce">50 WEEKS · 100 PAYMENTS · BD 1,010</div>
-<header><div><h1>BD Savings Scheme Admin</h1><button class="link" id="out" hidden>Logout</button></div></header>
+<header><div><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Admin</h1></div><button class="link" id="out" hidden>Logout</button></div></header>
 <main>
 <form class="card" id="form"><h2>Admin login</h2><input id="pass" type="password" placeholder="Admin key" autocomplete="current-password" required><p class="mut" id="err" role="alert"></p><button class="full">Login</button></form>
 <div id="panel" hidden><div class="card stats"><div><b id="n"></b><span class="mut">Users</span></div><div><b id="t"></b><span class="mut">Marked BD</span></div><div><b id="a"></b><span class="mut">Active (7 days)</span></div></div>
-<div class="card"><input id="q" placeholder="Search name / email"><button class="full gold" id="csv">Download CSV</button><div class="scroll"><table><thead><tr><th>Name<th>Email<th>Joined<th>Payments<th>BD</tr></thead><tbody id="rows"></tbody></table></div></div></div>
+<div class="card"><h2>Ads and scoreboard</h2><p class="mut">An ad shows only when it has a title, text and an https link. Up to 6.</p><label><input type="checkbox" id="showBoard" style="width:auto"> Show Top 5 scoreboard</label><div id="adlist"></div><button class="full gold" id="add">Add ad</button><button class="full" id="save">Save changes</button><p class="mut" id="msg" role="status"></p></div>
+<div class="card"><input id="q" placeholder="Search name / email"><button class="full gold" id="csv">Download CSV</button><div class="scroll"><table><thead><tr><th>Name<th>Email<th>Joined<th>Payments<th>BD<th></tr></thead><tbody id="rows"></tbody></table></div></div></div>
 </main>
 <script src="config.js"></script>
 <script type="module">
 const C=window.CONFIG||{}, $=id=>document.getElementById(id);
 if(!C.apiUrl){$("err").textContent="Add the Apps Script URL to config.js (see README.md)";}
 else{
- let users=[];
+ let users=[],key="",ads=[];
+ const api=async body=>{const r=await (await fetch(C.apiUrl,{method:"POST",body:JSON.stringify({...body,key})})).json();if(r.error)throw Error(r.error);return r};
+ const make=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+ const drawAds=()=>$("adlist").replaceChildren(...ads.map((a,i)=>{
+  const field=(k,label,type="text",max=300)=>make("label",{},label,make("input",{type,value:a[k]||"",maxLength:max,oninput:e=>a[k]=e.target.value}));
+  return make("fieldset",{},
+   make("label",{},make("input",{type:"checkbox",checked:a.on!==false,style:"width:auto",onchange:e=>a.on=e.target.checked})," Active"),
+   field("title","Title","text",60),field("text","Text","text",120),field("link","Link (https://)","url"),field("img","Image link (optional)","url"),field("from","Start date (optional)","date"),field("to","End date (optional)","date"),
+   make("button",{className:"link",textContent:"Move up",disabled:!i,onclick:()=>{[ads[i-1],ads[i]]=[a,ads[i-1]];drawAds()}}),
+   make("button",{className:"link",textContent:"Remove",onclick:()=>{ads.splice(i,1);drawAds()}}))}));
+ $("add").onclick=()=>{if(ads.length<6){ads.push({on:true});drawAds()}};
+ $("save").onclick=async()=>{$("msg").textContent="Saving...";try{await api({action:"saveSite",ads,board:$("showBoard").checked});$("msg").textContent="Saved"}catch(x){$("msg").textContent=x.message}};
+ const stats=()=>{$("n").textContent=users.length;
+  $("t").textContent=users.reduce((s,x)=>s+Number(row(x)[4]),0).toFixed(3);
+  $("a").textContent=users.filter(x=>Object.values(x.paid||{}).some(t=>Date.now()-t<6048e5)).length};
+ const remove=async u=>{if(!confirm("Delete "+u.email+"? This cannot be undone."))return;try{await api({action:"deleteUser",email:u.email});users=users.filter(x=>x!==u);stats();show()}catch(x){alert(x.message)}};
  const row=u=>{const k=Object.keys(u.paid||{}).map(Number);return[u.name,u.email,new Date(u.createdAt).toISOString().slice(0,10),k.length,(k.reduce((s,n)=>s+n*200,0)/1000).toFixed(3)]};
- const show=()=>{const q=$("q").value.toLowerCase();$("rows").replaceChildren(...users.filter(u=>(u.name+u.email).toLowerCase().includes(q)).map(u=>{const tr=document.createElement("tr");for(const v of row(u)){const td=document.createElement("td");td.textContent=v;tr.append(td)}return tr}))};
+ const show=()=>{const q=$("q").value.toLowerCase();$("rows").replaceChildren(...users.filter(u=>(u.name+u.email).toLowerCase().includes(q)).map(u=>{const tr=document.createElement("tr");for(const v of row(u)){const td=document.createElement("td");td.textContent=v;tr.append(td)}const td=document.createElement("td");td.append(Object.assign(document.createElement("button"),{className:"gold",textContent:"Delete",onclick:()=>remove(u)}));tr.append(td);return tr}))};
  $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="Loading...";
-  try{const r=await (await fetch(C.apiUrl,{method:"POST",body:JSON.stringify({action:"admin",key:$("pass").value})})).json();
-   if(r.error)throw Error(r.error);
-   users=r.users;$("err").textContent="";$("pass").value="";$("form").hidden=true;$("out").hidden=$("panel").hidden=false;
-   $("n").textContent=users.length;
-   $("t").textContent=users.reduce((s,x)=>s+Number(row(x)[4]),0).toFixed(3);
-   $("a").textContent=users.filter(x=>Object.values(x.paid||{}).some(t=>Date.now()-t<6048e5)).length;show();
+  try{key=$("pass").value;const r=await api({action:"admin"});
+   users=r.users;ads=r.site?.ads||[];$("showBoard").checked=r.site?.board!==false;$("err").textContent="";$("pass").value="";$("form").hidden=true;$("out").hidden=$("panel").hidden=false;
+   stats();show();drawAds();
   }catch(x){$("err").textContent=x.message}};
  $("out").onclick=()=>location.reload();$("q").oninput=show;
  $("csv").onclick=()=>{const cell=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};

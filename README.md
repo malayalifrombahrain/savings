@@ -10,3 +10,9 @@
 
 Code maattiyaal: Deploy > Manage deployments > Edit > New version.
 Sheet aarkkum share cheyyaruth.
+
+## Update
+1. Apps Script: Code.gs full replace > Save.
+2. Deploy > Manage deployments > Edit > New version.
+3. GitHub: index.html, admin.html, config.js, logo.svg upload.
+4. admin.html > Ads add cheyyuka > Save changes.

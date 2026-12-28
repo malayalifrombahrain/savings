@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BD Savings Scheme</title><link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet"><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BD Savings Scheme</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet"><style>
 :root{--ink:#121212;--mut:#6b6b6b;--line:#e6e6e6;--soft:#f5f5f5}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Assistant,system-ui,sans-serif;background:#fff;color:var(--ink);line-height:1.6;letter-spacing:.02em}
@@ -30,9 +30,7 @@ dialog::backdrop{background:#0007}dialog .em{font-size:40px}dialog .btn,dialog b
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 .scroll{overflow-x:auto}[hidden]{display:none!important}
-h1,h2,.stats b{font-family:"Playfair Display",Georgia,serif}
-header div{display:grid;grid-template-columns:52px 1fr 52px;text-align:center}header h1{font-size:16px;font-weight:500;letter-spacing:.08em;white-space:nowrap}
-header small{font-family:Assistant,system-ui,sans-serif}
+header div{display:grid;grid-template-columns:60px 1fr 60px;text-align:center}header h1{font-size:16px;font-weight:500;letter-spacing:.08em;}
 main,main:has(#app[hidden]){max-width:1100px}
 .hero{background:var(--soft);text-align:center;padding:44px 16px;margin:0 -16px}.hero h2{font-size:36px}.hero p{color:var(--mut)}
 #form{max-width:400px;margin:auto;border:0;text-align:center}
@@ -41,9 +39,22 @@ main,main:has(#app[hidden]){max-width:1100px}
 summary{cursor:pointer;text-align:center;font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;list-style:none}
 details[open] summary{margin-bottom:16px}
 footer{border-top:1px solid var(--line);text-align:center;padding:24px;color:var(--mut);font-size:12px}
-</style></head><body>
+
+/* theme */
+header .brand{display:flex;margin:0}
+:root{--ink:#14211d;--mut:#66736e;--line:#e3e8e6;--soft:#f4f7f6;--brand:#0f3d33}
+body,h1,h2,.stats b,header small{font-family:Manrope,system-ui,sans-serif}h2{font-weight:600}
+.announce,button,.btn,.grid button.done,.due button.done,.bar i{background-color:var(--brand);border-color:var(--brand)}
+input,button,.btn,.ad,dialog{border-radius:8px}
+.gold,.due button,.grid button{background:#fff;color:var(--ink)}.link{background:none;color:var(--brand)}
+.grid button,.due button{border-color:var(--line)}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}.brand img{width:38px;height:38px}
+:focus-visible{outline:3px solid #d4af5a;outline-offset:2px}
+@media(min-width:860px){main.noads{grid-template-columns:minmax(0,760px);justify-content:center}}
+#board ol{list-style:none}#board li{display:flex;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}#board li b{margin-left:auto}#board li span{width:24px;color:var(--mut)}#board li:first-child span{color:#a8822b;font-weight:700}
+</style><link rel="icon" href="logo.svg"></head><body>
 <div class="announce">50 WEEKS · 100 PAYMENTS · BD 1,010</div>
-<header><div><span></span><h1>BD Savings Scheme<small>Souqify × malayali.from.bahrain</small></h1><button class="link" id="out" hidden>Logout</button></div></header>
+<header><div><span></span><div class="brand"><img src="logo.svg" alt=""><h1>BD Savings Scheme<small>Souqify × malayali.from.bahrain</small></h1></div><button class="link" id="out" hidden>Logout</button></div></header>
 <main><section>
 <div id="auth" hidden>
  <div class="hero"><h2>Save BD 1,010</h2><p>50 weeks. Two small steps a week.</p></div>
@@ -54,21 +65,22 @@ footer{border-top:1px solid var(--line);text-align:center;padding:24px;color:var
   <p class="mut" id="err" role="alert"></p>
   <button class="full" id="go"></button>
   <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
-  <p class="mut fine">We never collect money. Admin can see your name, email and progress.</p>
+  <p class="mut fine">We never collect money. Admin can see your name, email and progress. Your first name and weekly total may appear on the public scoreboard.</p>
  </form>
 </div>
 <div id="app" hidden>
  <div class="card"><h2 id="hi"></h2><div class="stats"><div><b id="saved"></b><span class="mut">Saved (BD)</span></div><div><b id="left"></b><span class="mut">Remaining (BD)</span></div><div><b id="count"></b><span class="mut">Payments</span></div></div><div class="bar"><i id="prog"></i></div><p class="mut" id="status"></p></div>
  <div class="card mid"><h2 id="wk"></h2><p class="mut">Tap once you have saved it.</p><div class="due" id="due"></div></div>
- <details class="card"><summary>View all 100 amounts</summary><div class="grid" id="grid"></div></details>
+ <div class="card mid"><h2>All 100 amounts (BD)</h2><p class="mut">Tap any amount to mark or unmark it.</p><div class="grid" id="grid"></div></div>
  <button class="full gold" id="share">Save my link on WhatsApp</button>
 </div>
-</section><aside id="ads"></aside></main>
+<div class="card" id="board" hidden><h2>Top 5 savers this week</h2><p class="mut">Marked since Sunday. Resets every week.</p><ol id="top"></ol></div>
+</section><aside id="ads" hidden></aside></main>
 <footer>© BD Savings Scheme</footer>
 <dialog id="dlg"><div class="em" id="dem"></div><h2 id="dt"></h2><p id="dp"></p><div id="db"></div></dialog>
 <script src="config.js"></script>
 <script type="module">
-const C=window.CONFIG||{ads:[]}, $=id=>document.getElementById(id);
+const C=window.CONFIG||{}, $=id=>document.getElementById(id);
 const demo=!C.apiUrl;
 const bd=f=>(f/1000).toFixed(3), amt=n=>n*200, WEEK=7*864e5;
 let store, me=null, signup=true, busy=false;
@@ -79,6 +91,8 @@ async function makeStore(){
   let mem=get(), cb;
   const put=u=>{mem=u;try{localStorage.c1010=JSON.stringify(u)}catch{}};
   return {
+   async info(){const t=mem?Object.entries(mem.paid).filter(([,d])=>d>=weekStart()).reduce((s,[n])=>s+amt(+n),0):0;
+    return {ads:C.ads||[],top:t?[{name:shortName(mem.name),total:t/1000}]:[]}},
    watch(f){cb=f;f(mem&&mem.in?mem:null)},
    async register(name,email){put({name,email,createdAt:Date.now(),paid:{},in:true});cb(mem)},
    async login(email){if(!mem||mem.email!==email)throw Error("Demo: please register first");put({...mem,in:true});cb(mem)},
@@ -104,6 +118,7 @@ async function makeStore(){
  const enter=(email,r)=>{keep({email,token:r.token});cb(user=r.user)};
  const authed=async body=>{const r=await call({...body,...ses});if(r.expired){keep({});cb(user=null);throw Error("Please log in again")}return r};
  return {
+  info:()=>call({action:"public"}),
   async watch(f){cb=f;if(!ses.token)return f(null);
    try{f(user=(await authed({action:"me"})).user)}catch(e){if(ses.token)alert("Could not load. Check your connection and refresh.");else f(null)}},
   async register(name,email,pass){enter(email,await call({action:"register",name,email,key:await key(email,pass)}))},
@@ -136,7 +151,7 @@ async function toggle(n){
  if(busy)return; const on=!me.paid[n];
  if(!confirm(on?`BD ${bd(amt(n))} moved to your savings?`:`BD ${bd(amt(n))} - remove this mark?`))return;
  busy=true;$("app").style.opacity=.5;
- try{await store.set(n,on);
+ try{await store.set(n,on);refresh();
   if(on){confetti();const k=Object.keys(me.paid).length;
    popup(k===100?"🏆":"🎉",k===100?"You saved BD 1,010!":"Congratulations!",`BD ${bd(amt(n))} saved. ${k} of 100 payments done.`)}
  }catch(e){alert("Could not save. Check your connection and try again.")}
@@ -158,12 +173,22 @@ function render(){
 }
 function mode(){$("ftitle").textContent=signup?"Register":"Login";$("go").textContent=signup?"Get started":"Login";
  $("name").hidden=!signup;$("name").required=signup;$("forgot").hidden=signup;$("switch").textContent=signup?"Have an account? Login":"Create an account";$("err").textContent=""}
-for(const a of C.ads||[]){const url=/^(https?:|#)/.test(a.link)?a.link:"#";
- $("ads").append(el("a",{className:"ad",href:url,target:url==="#"?"_self":"_blank",rel:"noopener sponsored"},...(a.img?[el("img",{src:a.img,alt:a.title})]:[]),el("b",{textContent:a.title}),el("div",{className:"mut",textContent:a.text+" · Ad"})))}
+const web=u=>/^https?:\/\/\S+$/i.test(u||"");
+const weekStart=()=>{const d=new Date(Date.now()+108e5);d.setUTCHours(0,0,0,0);return d.getTime()-d.getUTCDay()*864e5-108e5};
+const shortName=n=>{const [a,b]=String(n).trim().split(/\s+/);return b?a+" "+b[0]+".":a};
+async function refresh(){
+ let d;try{d=await store.info()}catch{return}
+ const day=new Date(Date.now()+108e5).toISOString().slice(0,10);
+ const ads=(d.ads||[]).filter(a=>a.on!==false&&a.title?.trim()&&a.text?.trim()&&web(a.link)&&(!a.from||a.from<=day)&&(!a.to||a.to>=day));
+ $("ads").replaceChildren(...ads.map(a=>el("a",{className:"ad",href:a.link,target:"_blank",rel:"noopener sponsored"},...(web(a.img)?[el("img",{src:a.img,alt:""})]:[]),el("b",{textContent:a.title}),el("div",{className:"mut",textContent:a.text}),el("small",{className:"mut",textContent:"Ad"}))));
+ $("ads").hidden=!ads.length;document.querySelector("main").classList.toggle("noads",!ads.length);
+ $("board").hidden=!d.top;
+ if(d.top)$("top").replaceChildren(...(d.top.length?d.top.map((u,i)=>el("li",{},el("span",{textContent:i+1}),u.name,el("b",{textContent:"BD "+u.total.toFixed(3)}))):[el("li",{textContent:"No savings marked yet this week. Be the first."})]));
+}
 mode();
 $("switch").onclick=()=>{signup=!signup;mode()};
 try{
- store=await makeStore();
+ store=await makeStore();refresh();
  let first=false;
  store.watch(u=>{me=u;$("auth").hidden=!!u;$("app").hidden=$("out").hidden=!u;if(u){render();if(first){first=false;confetti();shareLink(true)}}});
  $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
