@@ -65,7 +65,7 @@ input,button,.btn,.ad,dialog{border-radius:8px}
   <p class="mut" id="err" role="alert"></p>
   <button class="full" id="go"></button>
   <button type="button" class="link" id="switch"></button><button type="button" class="link" id="forgot">Forgot password?</button>
-  <p class="mut fine">We never collect money. Admin can see your name, email and progress. Your first name and weekly total may appear on the public scoreboard.</p>
+  <p class="mut fine">We never collect money. Admin can see your name, email and progress. Your first name and weekly total may be shown to other logged-in members on the scoreboard.</p>
  </form>
 </div>
 <div id="app" hidden>
@@ -92,7 +92,7 @@ async function makeStore(){
   const put=u=>{mem=u;try{localStorage.c1010=JSON.stringify(u)}catch{}};
   return {
    async info(){const t=mem?Object.entries(mem.paid).filter(([,d])=>d>=weekStart()).reduce((s,[n])=>s+amt(+n),0):0;
-    return {ads:C.ads||[],top:t?[{name:shortName(mem.name),total:t/1000}]:[]}},
+    return {ads:C.ads||[],top:!mem?.in?null:t?[{name:shortName(mem.name),total:t/1000}]:[]}},
    watch(f){cb=f;f(mem&&mem.in?mem:null)},
    async register(name,email){put({name,email,createdAt:Date.now(),paid:{},in:true});cb(mem)},
    async login(email){if(!mem||mem.email!==email)throw Error("Demo: please register first");put({...mem,in:true});cb(mem)},
@@ -118,7 +118,10 @@ async function makeStore(){
  const enter=(email,r)=>{keep({email,token:r.token});cb(user=r.user)};
  const authed=async body=>{const r=await call({...body,...ses});if(r.expired){keep({});cb(user=null);throw Error("Please log in again")}return r};
  return {
-  info:()=>call({action:"public"}),
+  async info(){
+   const d=await call({action:"public"});
+   if(ses.token)d.top=(await authed({action:"board"}).catch(()=>({}))).top;
+   return d},
   async watch(f){cb=f;if(!ses.token)return f(null);
    try{f(user=(await authed({action:"me"})).user)}catch(e){if(ses.token)alert("Could not load. Check your connection and refresh.");else f(null)}},
   async register(name,email,pass){enter(email,await call({action:"register",name,email,key:await key(email,pass)}))},
@@ -182,15 +185,15 @@ async function refresh(){
  const ads=(d.ads||[]).filter(a=>a.on!==false&&a.title?.trim()&&a.text?.trim()&&web(a.link)&&(!a.from||a.from<=day)&&(!a.to||a.to>=day));
  $("ads").replaceChildren(...ads.map(a=>el("a",{className:"ad",href:a.link,target:"_blank",rel:"noopener sponsored"},...(web(a.img)?[el("img",{src:a.img,alt:""})]:[]),el("b",{textContent:a.title}),el("div",{className:"mut",textContent:a.text}),el("small",{className:"mut",textContent:"Ad"}))));
  $("ads").hidden=!ads.length;document.querySelector("main").classList.toggle("noads",!ads.length);
- $("board").hidden=!d.top;
- if(d.top)$("top").replaceChildren(...(d.top.length?d.top.map((u,i)=>el("li",{},el("span",{textContent:i+1}),u.name,el("b",{textContent:"BD "+u.total.toFixed(3)}))):[el("li",{textContent:"No savings marked yet this week. Be the first."})]));
+ $("board").hidden=!me||!d.top;
+ if(me&&d.top)$("top").replaceChildren(...(d.top.length?d.top.map((u,i)=>el("li",{},el("span",{textContent:i+1}),u.name,el("b",{textContent:"BD "+u.total.toFixed(3)}))):[el("li",{textContent:"No savings marked yet this week. Be the first."})]));
 }
 mode();
 $("switch").onclick=()=>{signup=!signup;mode()};
 try{
- store=await makeStore();refresh();
+ store=await makeStore();
  let first=false;
- store.watch(u=>{me=u;$("auth").hidden=!!u;$("app").hidden=$("out").hidden=!u;if(u){render();if(first){first=false;confetti();shareLink(true)}}});
+ store.watch(u=>{me=u;$("board").hidden=true;refresh();$("auth").hidden=!!u;$("app").hidden=$("out").hidden=!u;if(u){render();if(first){first=false;confetti();shareLink(true)}}});
  $("form").onsubmit=async e=>{e.preventDefault();$("err").textContent="";
   const n=$("name").value.trim(),em=$("email").value.trim().toLowerCase(),p=$("pass").value;
   if(signup&&!em.endsWith("@gmail.com"))return $("err").textContent="Please use a Gmail address";
